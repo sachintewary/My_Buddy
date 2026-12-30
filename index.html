@@ -735,6 +735,11 @@
             onkeydown="handleInputKeydown(event)"
             class="flex-1 bg-transparent text-primary placeholder:text-muted text-sm sm:text-base resize-none focus:outline-none py-2.5 px-1 min-h-[44px] max-h-36 leading-snug overflow-y-auto"></textarea>
 
+          <!-- Hey Buddy Hands-Free Wake Word Button -->
+          <button id="wakeWordBtn" onclick="toggleWakeWordMode()" class="p-2.5 rounded-xl text-secondary bg-surface-hover transition-all shrink-0 mb-0.5" title='Toggle "Hey Buddy" Hands-Free Wake Word'>
+            <i data-lucide="ear" class="w-5 h-5"></i>
+          </button>
+
           <!-- Voice Command Mic Button -->
           <button id="voiceBtn" onclick="toggleVoiceInput()" class="p-2.5 rounded-xl text-secondary bg-surface-hover transition-all shrink-0 mb-0.5" title="Voice Command (Click to speak)">
             <i data-lucide="mic" class="w-5 h-5"></i>
@@ -747,7 +752,7 @@
         </div>
 
         <div class="flex items-center justify-between mt-1.5 px-1 text-[11px] text-muted">
-          <span class="truncate">Tip: Try voice commands like <em>"New chat"</em> or <em>"Open calculator"</em>.</span>
+          <span class="truncate">Tip: Tap the ear icon &amp; say <em>"Hey Buddy"</em> hands-free!</span>
           <span class="hidden sm:inline shrink-0 ml-2">Powered by Gemini AI</span>
         </div>
       </div>
@@ -849,12 +854,60 @@
         <div class="flex items-center justify-between">
           <div>
             <div class="text-sm font-medium text-primary">Auto-Read AI Responses</div>
-            <div class="text-xs text-muted">Automatically speak AI replies using Text-to-Speech.</div>
+            <div class="text-xs text-muted">Automatically speak AI replies in your selected voice.</div>
           </div>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" id="autoReadToggle" class="sr-only peer" onchange="saveSettings()" />
             <div class="w-10 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
           </label>
+        </div>
+
+        <!-- Hey Buddy Wake Word & Voice Studio -->
+        <div class="pt-3 border-t border-subtle space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-medium text-primary">"Hey Buddy" Wake Word</div>
+              <div class="text-xs text-muted">Keep mic listening hands-free &amp; reply when called.</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
+              <input type="checkbox" id="wakeWordToggle" class="sr-only peer" onchange="toggleWakeWordMode(this.checked)" />
+              <div class="w-10 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+            </label>
+          </div>
+
+          <div>
+            <label for="voiceSelect" class="block text-xs font-medium text-primary mb-1">Choose Voice Type</label>
+            <select id="voiceSelect" onchange="saveVoiceSettings()"
+              class="w-full px-3 py-2 rounded-xl bg-input border border-subtle text-xs text-primary focus:outline-none focus:border-indigo-500">
+              <option value="">Auto (Cute &amp; Clear)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span>Pitch (Cute ↔ Deep)</span>
+                <span id="voicePitchVal" class="font-mono text-primary">1.12</span>
+              </div>
+              <input id="voicePitchRange" type="range" min="0.7" max="1.4" step="0.02" value="1.12" oninput="saveVoiceSettings()" class="w-full accent-indigo-500" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span>Speed</span>
+                <span id="voiceRateVal" class="font-mono text-primary">0.98</span>
+              </div>
+              <input id="voiceRateRange" type="range" min="0.75" max="1.3" step="0.02" value="0.98" oninput="saveVoiceSettings()" class="w-full accent-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="testSelectedVoice()" class="py-2 px-3 rounded-xl accent-soft border border-indigo-500/30 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Test Voice
+            </button>
+            <button onclick="requestMicrophoneAccess()" class="py-2 px-3 rounded-xl bg-input border border-strong text-xs font-medium text-primary hover:border-indigo-500 flex items-center justify-center gap-1.5">
+              <i data-lucide="mic" class="w-3.5 h-3.5 text-emerald-400"></i> Allow Mic
+            </button>
+          </div>
         </div>
 
         <!-- Theme Selection -->
@@ -1169,7 +1222,7 @@
         icon: "wand-2",
         color: "text-indigo-400",
         placeholder: "Ask Your Buddy...",
-        systemPrompt: "You are 'Your Buddy', a helpful, intelligent, and friendly all-in-one AI assistant. Support English, Hindi, and Hinglish naturally. Provide clear, well-structured, accurate Markdown responses."
+        systemPrompt: "You are 'Your Buddy', an accurate, intelligent, and friendly all-in-one AI assistant. Always double-check facts, math, and logic before answering—think step-by-step for tricky questions and never make up information. When the user attaches an image, describe and analyze what is actually in the image carefully and accurately. Support English, Hindi, and Hinglish naturally in clear Markdown."
       },
       {
         id: "general",
@@ -1253,6 +1306,12 @@
       chatWidth: "standard",
       fontSize: "normal",
       autoRead: false,
+      voiceName: "",
+      voicePitch: 1.12,
+      voiceRate: 0.98,
+      wakeWordEnabled: false,
+      wakeWordListening: false,
+      wakeRecognition: null,
       customApiKey: "",
       bridge: {
         provider: "gemini",
@@ -1288,6 +1347,7 @@
       updateModeBadge();
       updateGreetingPill();
       initSpeechRecognition();
+      initVoiceStudio();
       initLogoManager();
       initPWA();
       if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
@@ -1304,12 +1364,16 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           state.chats = Array.isArray(parsed.chats) ? parsed.chats : [];
-          state.activeChatId = parsed.activeChatId || (state.chats[0]?.id ?? null);
+          state.activeChatId = null; // Always open on the Home Screen on refresh; all saved chats remain in History
           state.activeMode = parsed.activeMode || "auto";
           state.theme = parsed.theme || "dark";
           state.chatWidth = parsed.chatWidth || "standard";
           state.fontSize = parsed.fontSize || "normal";
           state.autoRead = Boolean(parsed.autoRead);
+          state.voiceName = parsed.voiceName || "";
+          state.voicePitch = typeof parsed.voicePitch === "number" ? parsed.voicePitch : 1.12;
+          state.voiceRate = typeof parsed.voiceRate === "number" ? parsed.voiceRate : 0.98;
+          state.wakeWordEnabled = Boolean(parsed.wakeWordEnabled);
           state.customApiKey = parsed.customApiKey || "";
           if (parsed.bridge && typeof parsed.bridge === "object") {
             state.bridge = {
@@ -1339,6 +1403,10 @@
           chatWidth: state.chatWidth,
           fontSize: state.fontSize,
           autoRead: state.autoRead,
+          voiceName: state.voiceName,
+          voicePitch: state.voicePitch,
+          voiceRate: state.voiceRate,
+          wakeWordEnabled: state.wakeWordEnabled,
           customApiKey: state.customApiKey,
           bridge: state.bridge
         }));
@@ -1471,6 +1539,8 @@
       if (keyInput) keyInput.value = state.customApiKey || "";
       const autoReadToggle = document.getElementById("autoReadToggle");
       if (autoReadToggle) autoReadToggle.checked = state.autoRead;
+      populateVoiceDropdown();
+      syncVoiceStudioUI();
       if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
     }
 
@@ -2007,7 +2077,7 @@
       btn.classList.toggle("voice-listening", state.isListening);
     }
 
-    function toggleVoiceInput() {
+    async function toggleVoiceInput() {
       if (!state.recognition) {
         showToast("Voice commands are not supported in this browser.", "error");
         return;
@@ -2015,12 +2085,27 @@
       if (state.isListening) {
         state.recognition.stop();
         state.isListening = false;
-      } else {
-        try {
-          state.recognition.start();
-          state.isListening = true;
-          showToast("Listening... Speak your prompt or command.", "info");
-        } catch (e) {
+        updateVoiceButton();
+        return;
+      }
+      if (state.wakeWordListening && state.wakeRecognition) {
+        try { state.wakeRecognition.stop(); } catch (e) {}
+      }
+      try {
+        state.recognition.start();
+        state.isListening = true;
+        playChime();
+        showToast("Listening... Speak your prompt or command.", "info");
+      } catch (e) {
+        const ok = await requestMicrophoneAccess();
+        if (ok) {
+          try {
+            state.recognition.start();
+            state.isListening = true;
+          } catch (err) {
+            state.isListening = false;
+          }
+        } else {
           state.isListening = false;
         }
       }
@@ -2076,16 +2161,265 @@
       return false;
     }
 
+    let availableVoices = [];
+
+    function initVoiceStudio() {
+      if ("speechSynthesis" in window) {
+        populateVoiceDropdown();
+        window.speechSynthesis.onvoiceschanged = populateVoiceDropdown;
+      }
+      syncVoiceStudioUI();
+    }
+
+    function pickBestCuteVoice(voices) {
+      if (!voices || !voices.length) return null;
+      const preferred = [
+        /google uk english female/i,
+        /google us english/i,
+        /microsoft neerja/i,
+        /microsoft zira/i,
+        /microsoft aria/i,
+        /samantha/i,
+        /karen/i,
+        /moira/i,
+        /tessa/i,
+        /google हिन्दी/i,
+        /female/i,
+        /en-in/i,
+        /en-gb/i,
+        /en-us/i
+      ];
+      for (const regex of preferred) {
+        const match = voices.find((v) => regex.test(v.name) || regex.test(v.lang));
+        if (match) return match;
+      }
+      return voices[0];
+    }
+
+    function populateVoiceDropdown() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      availableVoices = voices;
+      const sel = document.getElementById("voiceSelect");
+      if (!sel) return;
+      const current = state.voiceName || "";
+      sel.innerHTML = `<option value="">Auto (Cute &amp; Clear)</option>` +
+        voices.map((v) => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join("");
+      sel.value = voices.some((v) => v.name === current) ? current : "";
+    }
+
+    function syncVoiceStudioUI() {
+      const pitchEl = document.getElementById("voicePitchRange");
+      const rateEl = document.getElementById("voiceRateRange");
+      const pitchVal = document.getElementById("voicePitchVal");
+      const rateVal = document.getElementById("voiceRateVal");
+      const wakeToggle = document.getElementById("wakeWordToggle");
+      const wakeBtn = document.getElementById("wakeWordBtn");
+      if (pitchEl) pitchEl.value = state.voicePitch;
+      if (rateEl) rateEl.value = state.voiceRate;
+      if (pitchVal) pitchVal.textContent = Number(state.voicePitch).toFixed(2);
+      if (rateVal) rateVal.textContent = Number(state.voiceRate).toFixed(2);
+      if (wakeToggle) wakeToggle.checked = state.wakeWordListening;
+      if (wakeBtn) {
+        wakeBtn.classList.toggle("bg-emerald-500/20", state.wakeWordListening);
+        wakeBtn.classList.toggle("text-emerald-400", state.wakeWordListening);
+        wakeBtn.classList.toggle("ring-2", state.wakeWordListening);
+        wakeBtn.classList.toggle("ring-emerald-500/40", state.wakeWordListening);
+      }
+    }
+
+    function saveVoiceSettings() {
+      const sel = document.getElementById("voiceSelect");
+      const pitchEl = document.getElementById("voicePitchRange");
+      const rateEl = document.getElementById("voiceRateRange");
+      if (sel) state.voiceName = sel.value;
+      if (pitchEl) state.voicePitch = parseFloat(pitchEl.value) || 1.12;
+      if (rateEl) state.voiceRate = parseFloat(rateEl.value) || 0.98;
+      saveState();
+      syncVoiceStudioUI();
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [660, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.08, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.09);
+          osc.stop(now + i * 0.09 + 0.24);
+        });
+      } catch (e) {}
+    }
+
     function speakText(text) {
       if (!("speechSynthesis" in window)) {
         showToast("Text-to-Speech is not supported in this browser.", "error");
         return;
       }
       window.speechSynthesis.cancel();
-      const clean = String(text || "").replace(/[#*_`>\-\[\]()]/g, " ").replace(/\s+/g, " ").trim();
+      const clean = String(text || "")
+        .replace(/```[\s\S]*?```/g, " code block omitted ")
+        .replace(/[#*_`>\-\[\]()|]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!clean) return;
+
       const utter = new SpeechSynthesisUtterance(clean.slice(0, 1200));
-      utter.rate = 1.02;
+      const voices = availableVoices.length ? availableVoices : (window.speechSynthesis.getVoices() || []);
+      let chosen = null;
+      if (state.voiceName) {
+        chosen = voices.find((v) => v.name === state.voiceName) || null;
+      }
+      if (!chosen) chosen = pickBestCuteVoice(voices);
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      }
+      utter.pitch = state.voicePitch || 1.12;
+      utter.rate = state.voiceRate || 0.98;
       window.speechSynthesis.speak(utter);
+    }
+
+    function testSelectedVoice() {
+      speakText("Hello! I am Your Buddy. How can I help you today?");
+    }
+
+    async function requestMicrophoneAccess() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Microphone API is not available in this browser.", "error");
+        return false;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+        showToast("Microphone access granted! You can use voice & Hey Buddy.", "success");
+        return true;
+      } catch (e) {
+        showToast("Microphone access denied. Please allow mic permission in Chrome settings.", "error");
+        return false;
+      }
+    }
+
+    async function toggleWakeWordMode(forceState) {
+      const next = typeof forceState === "boolean" ? forceState : !state.wakeWordListening;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast("Voice wake word is supported best in Google Chrome.", "error");
+        state.wakeWordListening = false;
+        syncVoiceStudioUI();
+        return;
+      }
+
+      if (!next) {
+        state.wakeWordListening = false;
+        state.wakeWordEnabled = false;
+        if (state.wakeRecognition) {
+          try { state.wakeRecognition.stop(); } catch (e) {}
+        }
+        saveState();
+        syncVoiceStudioUI();
+        showToast('"Hey Buddy" listening turned off.', "info");
+        return;
+      }
+
+      const allowed = await requestMicrophoneAccess();
+      if (!allowed) {
+        state.wakeWordListening = false;
+        syncVoiceStudioUI();
+        return;
+      }
+
+      state.wakeWordListening = true;
+      state.wakeWordEnabled = true;
+      saveState();
+      syncVoiceStudioUI();
+
+      const rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = false;
+      rec.lang = "en-IN";
+      let wakeTriggered = false;
+
+      rec.onresult = (event) => {
+        const lastIdx = event.results.length - 1;
+        const raw = (event.results[lastIdx]?.[0]?.transcript || "").trim();
+        const lower = raw.toLowerCase();
+        if (!raw) return;
+
+        // Detect "Hey Buddy" (including common speech-recognition variants)
+        const wakeMatch = lower.match(/(?:hey|hi|ok|okay|a)\s+(?:buddy|badi|buddi|baddy|body)/i);
+        if (wakeMatch) {
+          playChime();
+          const afterWake = raw.slice(wakeMatch.index + wakeMatch[0].length).replace(/^[,.:;\s]+/, "").trim();
+          if (afterWake.length > 2) {
+            // User spoke the command right after "Hey Buddy"
+            if (!processVoiceCommand(afterWake)) {
+              const input = document.getElementById("promptInput");
+              if (input) {
+                input.value = afterWake;
+                autoResizeTextarea(input);
+              }
+              state.autoRead = true;
+              handleSend();
+            }
+          } else {
+            wakeTriggered = true;
+            showToast("Hey! I'm listening — ask your question!", "success");
+            speakText("Yes! I'm listening.");
+          }
+          return;
+        }
+
+        if (wakeTriggered) {
+          wakeTriggered = false;
+          if (!processVoiceCommand(raw)) {
+            const input = document.getElementById("promptInput");
+            if (input) {
+              input.value = raw;
+              autoResizeTextarea(input);
+            }
+            state.autoRead = true;
+            handleSend();
+          }
+        }
+      };
+
+      rec.onerror = (e) => {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          state.wakeWordListening = false;
+          syncVoiceStudioUI();
+          showToast("Mic blocked. Allow microphone permission in Chrome.", "error");
+        }
+      };
+
+      rec.onend = () => {
+        // Auto-restart while wake-word mode is active
+        if (state.wakeWordListening) {
+          setTimeout(() => {
+            if (state.wakeWordListening) {
+              try { rec.start(); } catch (e) {}
+            }
+          }, 400);
+        }
+      };
+
+      state.wakeRecognition = rec;
+      try {
+        rec.start();
+        showToast('Listening! Say "Hey Buddy" anytime.', "success");
+      } catch (e) {
+        state.wakeWordListening = false;
+        syncVoiceStudioUI();
+      }
     }
 
     /* ============================================================
@@ -2317,11 +2651,22 @@
           if (url) {
             const oaiMessages = [{ role: "system", content: systemPrompt }];
             messages.slice(-10).forEach((m, i, arr) => {
-              let content = m.content || "";
-              if (i === arr.length - 1 && attachment && !attachment.isImage) {
-                content += `\n\n[Attached File: ${attachment.name}]\n${String(attachment.data).slice(0, 8000)}`;
+              const isLast = i === arr.length - 1;
+              if (isLast && attachment && attachment.isImage && attachment.data) {
+                oaiMessages.push({
+                  role: "user",
+                  content: [
+                    { type: "text", text: m.content || "Carefully analyze and describe this image accurately." },
+                    { type: "image_url", image_url: { url: attachment.data } }
+                  ]
+                });
+              } else {
+                let content = m.content || "";
+                if (isLast && attachment && !attachment.isImage) {
+                  content += `\n\n[Attached File: ${attachment.name}]\n${String(attachment.data).slice(0, 8000)}`;
+                }
+                oaiMessages.push({ role: m.role === "user" ? "user" : "assistant", content });
               }
-              oaiMessages.push({ role: m.role === "user" ? "user" : "assistant", content });
             });
             const res = await fetchWithTimeout(url, {
               method: "POST",
@@ -2704,20 +3049,31 @@
         ? `\n\n[Attached File: ${attachment.name}]\n${String(attachment.data).slice(0, 4000)}`
         : "";
 
-      // Route 1: Pollinations OpenAI-compatible free endpoint (supports full conversation history)
+      // Route 1: Pollinations OpenAI-compatible free endpoint (supports history + vision image analysis!)
       try {
         const payloadMessages = [{ role: "system", content: systemPrompt }];
         messages.slice(-8).forEach((m, i, arr) => {
-          payloadMessages.push({
-            role: m.role === "user" ? "user" : "assistant",
-            content: (m.content || "") + (i === arr.length - 1 ? fileContext : "")
-          });
+          const isLast = i === arr.length - 1;
+          if (isLast && attachment && attachment.isImage && attachment.data) {
+            payloadMessages.push({
+              role: "user",
+              content: [
+                { type: "text", text: m.content || "Carefully inspect this image and answer accurately." },
+                { type: "image_url", image_url: { url: attachment.data } }
+              ]
+            });
+          } else {
+            payloadMessages.push({
+              role: m.role === "user" ? "user" : "assistant",
+              content: (m.content || "") + (isLast ? fileContext : "")
+            });
+          }
         });
         const res = await fetchWithTimeout("https://text.pollinations.ai/openai", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "openai", messages: payloadMessages })
-        }, 18000);
+          body: JSON.stringify({ model: "openai", messages: payloadMessages, temperature: 0.3 })
+        }, 25000);
         if (res.ok) {
           const data = await res.json();
           const text = data?.choices?.[0]?.message?.content?.trim();
@@ -2778,7 +3134,7 @@
         return `# Executive Report\n\n## 1. Summary\nThis document was prepared by **Your Buddy** for your request: *${prompt}*.\n\n## 2. Key Highlights\n- Clear structure optimized for **PDF** and **Word (.doc)** export.\n- Concise executive takeaways ready to share.\n- Actionable recommendations for immediate execution.\n\n## 3. Conclusion\nUse the **PDF** or **Word** buttons below this message to download your formatted document instantly.`;
       }
 
-      if (lower.includes("hello") || lower.includes("hi") || lower.includes("hey")) {
+      if (/\b(hello|hi|hey)\b/i.test(lower)) {
         return `Hey there! 👋 I'm **Your Buddy**.\n\nI can help you with:\n- **Chat & Writing** (emails, essays, summaries)\n- **Document Export** (1-click **PDF, Word, PPT & Excel**)\n- **Code Studio** (with **Live HTML Preview**)\n- **Math & Scientific Calculator**\n- **Image Creator** & **Voice Commands**\n\n*(Tip: Add a free Gemini API key in **Settings** anytime to unlock full cloud AI answers!)*`;
       }
 
